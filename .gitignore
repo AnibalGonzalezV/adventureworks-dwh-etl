@@ -1,0 +1,27 @@
+# Archivos de entorno y credenciales (¡MUY IMPORTANTE NO SUBIRLOS!)
+.env
+secrets/
+
+# Bases de datos y volumenes de Docker
+data/
+log/
+
+# Archivos pesados (El límite de GitHub es 100MB)
+script.sql
+
+# Entornos virtuales de Python
+venv/
+env/
+.venv/
+
+# Caché de Python y logs
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+error.log
+*.log
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
