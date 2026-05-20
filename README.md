@@ -61,3 +61,36 @@ El esquema estrella final consta de 11 tablas diseñadas para responder pregunta
 
 - **Hechos:** `FactSales`, `FactWorkOrder`, `FactInventory`, `FactBillOfMaterials`.
 - **Dimensiones:** `DimDate`, `DimGeography`, `DimProduct`, `DimEmployee`, `DimCustomer`, `DimPromotion`, `DimScrapReason`.
+
+## 🎤 Guía para la Presentación Final
+Para demostrar el éxito del proyecto ante profesores o clientes, el equipo debe estructurar la presentación evidenciando los 3 entregables clave:
+
+### 1. Tareas de ETL Implementadas y Operativas
+- **Orquestación:** Muestra el archivo `main.py`. Explica cómo diseñamos un "Pipeline Maestro" que carga primero las Dimensiones (catálogos) y luego los Hechos (eventos), en lugar de correr scripts aislados.
+- **Auditoría de Integridad:** Muestra la consola tras ejecutar el ETL (donde dice `✅ FASE 1 y 2 COMPLETADA`). Lo más importante: muestra el resultado del script `verify_etl.py` que comprueba que **ningún cliente se perdió** y que las **finanzas cuadran al centavo** entre la base de datos origen y el Data Warehouse.
+
+### 2. Base de Datos OLAP Implementada y Operativa
+- **Demostración en vivo (SQL Simple):** Abre un cliente SQL (como SSMS o DBeaver) en vivo y ejecuta una consulta básica para demostrar que los datos existen y están modelados. Por ejemplo:
+  ```sql
+  -- Demostrar el volumen de ventas cargado
+  SELECT COUNT(*) AS TotalVentas FROM AW_DataWarehouse.dbo.FactSales;
+  ```
+- **Modelo de Estrella:** Muestra un Diagrama Entidad-Relación de la base de datos `AW_DataWarehouse` evidenciando cómo las tablas `Fact` están rodeadas por las `Dim`. Explica que esto optimiza la velocidad de lectura.
+
+### 3. Diseño de Reportes (Power BI)
+Conecta **Power BI** a la base de datos `AW_DataWarehouse` (Servidor: `localhost`, Base de datos: `AW_DataWarehouse`) y divide los reportes en 3 vistas (Dashboards):
+- **Dashboard de Clientes:** Mapea clientes por estado/país (`DimGeography`), analiza ingresos usando la demografía desnormalizada en `DimCustomer` y muestra el ticket promedio.
+- **Dashboard de Producción:** Cruza `FactWorkOrder` con `DimScrapReason` para visualizar los principales motivos de merma, y muestra el inventario actual.
+- **Dashboard de Ventas:** Crea una curva de tiempo de ventas históricas (usando `DimDate`) y evalúa el éxito de las promociones (`DimPromotion`).
+*Consejo: Filtra los datos en tiempo real en Power BI durante la presentación para mostrar la rapidez que ofrece el Data Warehouse.*
+
+## 🧠 Justificación Técnica del ETL (Limpieza y Transformación)
+Este proyecto no es una simple copia de datos; implementa un proceso de limpieza y transformación profesional para Inteligencia de Negocios:
+
+1. **Extracción (Extract):** Nos conectamos a la base transaccional (`AW-Transact`) y extrajimos exclusivamente las tablas necesarias para responder a los 15 reportes solicitados, descartando decenas de tablas de sistema e información irrelevante.
+2. **Transformación (Transform):**
+   - **Desnormalización:** Unificamos clientes dispersos en 6 tablas distintas (personas, tiendas, direcciones, XML de demografía) en una sola tabla limpia y legible (`DimCustomer`).
+   - **Corrección de Anomalías:** Aplicamos reglas de negocio (funciones de ventana en SQL) para limpiar un problema de origen donde clientes con múltiples direcciones duplicaban los registros de ventas.
+   - **Manejo de Nulos:** Estandarizamos datos faltantes en Pandas (como fechas de envío en blanco) para garantizar la integridad referencial en la base de datos destino.
+   - **Pre-cálculo de KPIs:** Computamos métricas financieras complejas como `TotalCost` y `ProfitAmount` (Ganancia neta) directamente en el código Python, optimizando el rendimiento de las herramientas de visualización.
+3. **Carga (Load):** Insertamos la información estructurada en el nuevo Data Warehouse (`AW_DataWarehouse`), utilizando un Modelo de Estrella (Hechos y Dimensiones) diseñado específicamente para consultas analíticas veloces.

@@ -69,22 +69,34 @@ def load_dim_geography():
 def load_dim_customer():
     print("Transformando DimCustomer...")
     query_customers = """
+        WITH CustomerAddress AS (
+            SELECT 
+                c.CustomerID,
+                c.PersonID,
+                ISNULL(CONCAT(p.FirstName, ' ', p.LastName), s.Name) AS CustomerName,
+                bea.AddressID,
+                ROW_NUMBER() OVER(PARTITION BY c.CustomerID ORDER BY bea.AddressID DESC) as rn
+            FROM Sales.Customer c
+            LEFT JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
+            LEFT JOIN Sales.Store s ON c.StoreID = s.BusinessEntityID
+            LEFT JOIN Person.BusinessEntityAddress bea 
+                 ON bea.BusinessEntityID = COALESCE(c.PersonID, c.StoreID)
+        )
         SELECT 
-            c.CustomerID,
-            CONCAT(p.FirstName, ' ', p.LastName) AS CustomerName,
+            ca.CustomerID,
+            ca.CustomerName,
             cr.Name AS Country,
             sp.Name AS State,
             a.City,
             pd.YearlyIncome,
             pd.Occupation,
             pd.Education
-        FROM Sales.Customer c
-        INNER JOIN Person.Person p ON c.PersonID = p.BusinessEntityID
-        INNER JOIN Person.BusinessEntityAddress bea ON p.BusinessEntityID = bea.BusinessEntityID
-        INNER JOIN Person.Address a ON bea.AddressID = a.AddressID
-        INNER JOIN Person.StateProvince sp ON a.StateProvinceID = sp.StateProvinceID
-        INNER JOIN Person.CountryRegion cr ON sp.CountryRegionCode = cr.CountryRegionCode
-        LEFT JOIN Sales.vPersonDemographics pd ON p.BusinessEntityID = pd.BusinessEntityID;
+        FROM CustomerAddress ca
+        LEFT JOIN Person.Address a ON ca.AddressID = a.AddressID
+        LEFT JOIN Person.StateProvince sp ON a.StateProvinceID = sp.StateProvinceID
+        LEFT JOIN Person.CountryRegion cr ON sp.CountryRegionCode = cr.CountryRegionCode
+        LEFT JOIN Sales.vPersonDemographics pd ON ca.PersonID = pd.BusinessEntityID
+        WHERE ca.rn = 1;
     """
     df_customers = pd.read_sql(query_customers, engine_source)
     df_geo_keys = pd.read_sql("SELECT GeographyKey, Country, State, City FROM DimGeography", engine_target)
