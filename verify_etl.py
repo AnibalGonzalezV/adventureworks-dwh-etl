@@ -61,7 +61,7 @@ def verify_data():
 
     # Validación Financiera Adicional
     print("\n💰 VALIDACIÓN FINANCIERA (Monto Total de Ventas sin impuestos)")
-    query_money_src = "SELECT SUM(LineTotal) as total FROM Sales.SalesOrderDetail"
+    query_money_src = "SELECT SUM(CAST(LineTotal AS DECIMAL(18, 2))) as total FROM Sales.SalesOrderDetail"
     query_money_tgt = "SELECT SUM(SalesAmount) as total FROM FactSales"
     
     val_src = pd.read_sql(query_money_src, engine_source).iloc[0]['total']

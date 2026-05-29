@@ -1,3 +1,9 @@
+IF NOT EXISTS (SELECT * FROM sys.databases WHERE name = 'AW_DataWarehouse')
+BEGIN
+    CREATE DATABASE [AW_DataWarehouse];
+END
+GO
+
 USE AW_DataWarehouse;
 GO
 

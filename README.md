@@ -94,3 +94,26 @@ Este proyecto no es una simple copia de datos; implementa un proceso de limpieza
    - **Manejo de Nulos:** Estandarizamos datos faltantes en Pandas (como fechas de envío en blanco) para garantizar la integridad referencial en la base de datos destino.
    - **Pre-cálculo de KPIs:** Computamos métricas financieras complejas como `TotalCost` y `ProfitAmount` (Ganancia neta) directamente en el código Python, optimizando el rendimiento de las herramientas de visualización.
 3. **Carga (Load):** Insertamos la información estructurada en el nuevo Data Warehouse (`AW_DataWarehouse`), utilizando un Modelo de Estrella (Hechos y Dimensiones) diseñado específicamente para consultas analíticas veloces.
+
+---
+
+## 🛠️ Arreglos que tuvo que hacer el Fernando para correr el SQL con sus ETL
+
+Para poner el proyecto a punto y asegurar su correcto funcionamiento a la primera, se realizaron los siguientes ajustes clave de depuración:
+
+### 1. Creación Automática de la Base de Datos Destino
+El script de esquema [create_dwh_schema.sql](file:///d:/Ing/2026/BigD/adventureworks-dwh-etl/create_dwh_schema.sql) fallaba si la base de datos `AW_DataWarehouse` no existía previamente en la instancia de SQL Server de Docker.
+* **Solución:** Se añadió una rutina SQL condicional al inicio del script para verificar la existencia de `AW_DataWarehouse` y crearla automáticamente antes de ejecutar el comando `USE`.
+
+### 2. Dependencia de Conexión Faltante (`pymssql`)
+El archivo `database.py` utiliza el dialecto `pymssql` de SQLAlchemy para conectarse de forma estable y evitar los típicos errores de drivers ODBC de Windows. Sin embargo, esta librería no estaba listada en el archivo original de requerimientos.
+* **Solución:** Se añadió la dependencia `pymssql` a [requirements.txt](file:///d:/Ing/2026/BigD/adventureworks-dwh-etl/requirements.txt) para su correcta instalación dentro del entorno virtual.
+
+### 3. Idempotencia del Pipeline y Limpieza Automatizada
+Al ejecutar el ETL por segunda vez, se producían errores de claves duplicadas (Primary Key Violations) en tablas como `DimDate`, ya que el pipeline no vaciaba las tablas de destino.
+* **Solución:** Se actualizó [main.py](file:///d:/Ing/2026/BigD/adventureworks-dwh-etl/main.py) añadiendo la función `reset_dwh()`, la cual lee y ejecuta de forma segura el script de eliminación y creación del esquema SQL antes del procesamiento del ETL. Esto hace que el pipeline sea 100% reutilizable.
+
+### 4. Ajuste por Redondeo en la Auditoría Financiera
+La auditoría financiera entre `SalesOrderDetail` (origen) y `FactSales` (destino) fallaba por una discrepancia de exactamente `$0.50` debido a la acumulación de decimales de alta precisión del origen (`numeric(38,6)`) contra la precisión de moneda en el DW (`DECIMAL(18,2)`).
+* **Solución:** Se modificó la consulta de comprobación origen en [verify_etl.py](file:///d:/Ing/2026/BigD/adventureworks-dwh-etl/verify_etl.py) aplicando un casteo explícito a `DECIMAL(18,2)` a nivel de cada registro antes de realizar la suma, logrando un cuadre exacto al centavo.
+
